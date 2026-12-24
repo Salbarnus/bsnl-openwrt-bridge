@@ -1,0 +1,6 @@
+# Never commit unredacted material
+screenshots/raw/
+private/
+*.unredacted.*
+*.bin
+*.tar.gz
