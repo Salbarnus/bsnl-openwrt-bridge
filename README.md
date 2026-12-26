@@ -21,6 +21,7 @@ A practical, tested guide to putting a **BSNL FTTH ONT** into **Bridge Mode** an
 - [Phase 3: Connect & Verify](#phase-3-connect--verify)
 - [Bonus 1: Access the ONT Web UI From Your LAN](#bonus-1-access-the-ont-web-ui-from-your-lan)
 - [Bonus 2: Event-Driven Status LED (Green = Up, Red = Down)](#bonus-2-event-driven-status-led-green--up-red--down)
+- [Bonus 3: Disable TR-069 (Optional)](#bonus-3-disable-tr-069-optional)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -53,6 +54,7 @@ Before powering off the ONT, log in to its web UI (typically `192.168.1.1` or `1
 | Setting | Example / Placeholder | Notes |
 | --- | --- | --- |
 | **Internet VLAN ID** | `145` | Look for `1_INTERNET_R_VID_<ID>` |
+| **802.1p (VLAN Priority)** | `(null)`, `0`, or `1` | Copy the exact value from your original `INTERNET` profile |
 | **PPPoE Username** | `<number>_eid@ftth.bsnl.in` | Copy the full string |
 | **PPPoE Password** | `password` | Often literally `password` on BSNL FTTH; verify in your config backup or web UI |
 | **WAN MAC Address** | `XX:XX:XX:XX:XX:XX` | Needed if BSNL binds your session to the ONT's MAC |
@@ -134,7 +136,7 @@ BSNL often locks PPPoE authentication to the ONT's MAC address. Pre-cloning it a
    - **IP Protocol Mode:** `Ipv4/Ipv6`
    - **Enable VLAN:** Checked
    - **VLAN ID:** `<your-vlan-id>` (e.g., `145`)
-   - **802.1p:** `(null)` or `0`
+   - **802.1p:** Match your original `INTERNET` profile *(e.g., `(null)`, `0`, or `1`—use whatever value your BSNL circle/OLT already uses)*
    - **MTU:** `1500` (or `1492` if rejected)
    - **Service Mode:** `INTERNET`
    - **Turn off LAN DHCP:** Checked
@@ -241,6 +243,25 @@ ACTION=ifup INTERFACE=wan sh /etc/hotplug.d/iface/99-wan-led
 
 ---
 
+## Bonus 3: Disable TR-069 (Optional)
+
+**TR-069** is BSNL's remote management channel (lets them push config changes, firmware updates, or run remote diagnostics).
+
+Wait to disable it until **after your Bridge Mode + OpenWrt setup is working**, or disable it immediately if **BSNL keeps reverting your settings after a reboot**:
+
+1. Log in to the ONT (`http://192.168.2.200`) and go to **Network → Remote → ITMS Server**.
+2. Set **Enable TR-069** to **Disable** and click **Save/Apply**.
+
+![UBIQCOM ONT TR-069 Client-Configuration set to Disable](screenshots/ont-tr069-disable.png)
+
+3. *(Optional)* Verify under **Status → Remote Management Status** that no TR-069 connection request is active:
+
+![UBIQCOM ONT TR-069 Connection Status showing not uploaded and no connection request](screenshots/ont-tr069-status.png)
+
+> *Note:* On some ONTs, the WAN profile name may still contain `TR069` (e.g., `1_TR069_VOICE_R_VID_1831`) because the name is auto-generated from the profile's **Service Mode**—disabling TR-069 here still turns off the client. Keep in mind BSNL support won't be able to remotely inspect or auto-provision the ONT while it's disabled.
+
+---
+
 ## Troubleshooting
 
 - **PPPoE fails to connect:**
@@ -248,4 +269,5 @@ ACTION=ifup INTERFACE=wan sh /etc/hotplug.d/iface/99-wan-led
   - Check **Status → System Log** for `CHAP authentication` errors. Double-check your username/password, verify you cloned the old PPPoE profile's WAN MAC onto OpenWrt, try setting **Service Name** to `BSNL`, and confirm the ONT was powered off long enough for the old session to drop.
 - **Websites partially load or hang:** Lower OpenWrt's `wan` MTU from `1492` to `1460` and confirm **MSS clamping** is enabled on the `wan` firewall zone.
 - **Speeds capped at ~95 Mbps on a 150+ Mbps plan:** Confirm the Ethernet cable is plugged into **Port 2** (Gigabit) on the BSNL ONT, not Port 1 (100 Mbps).
+- **Bridge Mode settings revert after a reboot:** Disable **TR-069** on the ONT under **Network → Remote → ITMS Server** (see [Bonus 3](#bonus-3-disable-tr-069-optional)).
 - **Can't reach the ONT web UI after bridging:** Make sure your PC is on **Port 1** with a static `192.168.2.x` IP (since DHCP is disabled on the ONT), or verify your `ont_mgmt` interface uses the raw `wan` device rather than `pppoe-wan`.
