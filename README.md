@@ -23,6 +23,7 @@ A practical, tested guide to putting a **BSNL FTTH ONT** into **Bridge Mode** an
 - [Bonus 2: Event-Driven Status LED (Green = Up, Red = Down)](#bonus-2-event-driven-status-led-green--up-red--down)
 - [Bonus 3: Disable TR-069 (Optional)](#bonus-3-disable-tr-069-optional)
 - [Troubleshooting](#troubleshooting)
+- [Next Steps](#next-steps)
 
 ---
 
@@ -271,3 +272,11 @@ Wait to disable it until **after your Bridge Mode + OpenWrt setup is working**, 
 - **Speeds capped at ~95 Mbps on a 150+ Mbps plan:** Confirm the Ethernet cable is plugged into **Port 2** (Gigabit) on the BSNL ONT, not Port 1 (100 Mbps).
 - **Bridge Mode settings revert after a reboot:** Disable **TR-069** on the ONT under **Network → Remote → ITMS Server** (see [Bonus 3](#bonus-3-disable-tr-069-optional)).
 - **Can't reach the ONT web UI after bridging:** Make sure your PC is on **Port 1** with a static `192.168.2.x` IP (since DHCP is disabled on the ONT), or verify your `ont_mgmt` interface uses the raw `wan` device rather than `pppoe-wan`.
+
+---
+
+## Next Steps
+
+Once your bridge connection is stable on OpenWrt, check out the follow-up guide for network-wide ad blocking and encrypted DNS:
+
+- **[AdGuard Home on OpenWrt (Bridged ONT Networks)](https://github.com/Salbarnus/adguardhome-openwrt-bridged-ont)** — Run AdGuard Home directly on OpenWrt (`dnsmasq` moved to port `54`, explicit DHCP Option `6,192.168.1.1`, DoH, local `.lan` hostnames/rDNS, IPv6, and a startup fix for PPPoE).
